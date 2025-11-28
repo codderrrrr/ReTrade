@@ -1,0 +1,22 @@
+# Web Framework & Server
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6  # For OAuth2 form parsing
+
+# Database & ORM
+sqlalchemy==2.0.25
+pymysql==1.1.0           # Driver for MySQL
+alembic==1.13.1          # For DB Migrations (Recommended)
+
+# Data Validation & Settings
+pydantic==2.6.0
+pydantic-settings==2.1.0
+email-validator==2.1.0.post1
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0  # JWT Token handling
+passlib[bcrypt]==1.7.4            # Password & PIN hashing
+bcrypt==4.1.2
+
+# Utilities
+uuid==1.30

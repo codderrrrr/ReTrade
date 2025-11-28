@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReTrade | Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body { background-color: #181818; color: #E0E0E0; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: 'Segoe UI', sans-serif; }
+        .auth-card { width: 100%; max-width: 420px; padding: 30px; border-radius: 8px; background: #252525; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border-top: 4px solid #F2C811; }
+        .form-control, .form-select { background-color: #333; border: 1px solid #444; color: #fff; }
+        .form-control:focus { background-color: #444; color: #fff; border-color: #F2C811; box-shadow: none; }
+        .btn-pbi { background-color: #F2C811; color: #000; font-weight: 600; border: none; }
+        .btn-pbi:hover { background-color: #dcb309; }
+        .nav-tabs .nav-link { color: #aaa; }
+        .nav-tabs .nav-link.active { background-color: #252525; color: #F2C811; border-color: #444 #444 #252525; }
+    </style>
+</head>
+<body>
+
+    <div class="card auth-card">
+        <h3 class="text-center mb-4 fw-bold">ReTrade <span style="color:#F2C811">Analytics</span></h3>
+        
+        <ul class="nav nav-tabs mb-4 border-bottom-0" id="authTab" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#login">Sign In</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#signup">Register</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- LOGIN -->
+            <div class="tab-pane fade show active" id="login">
+                <form onsubmit="handleLogin(event)">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">EMAIL ADDRESS</label>
+                        <input type="email" id="loginEmail" class="form-control" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="small text-muted mb-1">PASSWORD</label>
+                        <input type="password" id="loginPass" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-pbi w-100 py-2">Access Dashboard</button>
+                </form>
+            </div>
+
+            <!-- SIGNUP -->
+            <div class="tab-pane fade" id="signup">
+                <form onsubmit="handleSignup(event)">
+                    <div class="mb-2"><input type="text" id="regName" class="form-control" placeholder="Full Name" required></div>
+                    <div class="mb-2"><input type="email" id="regEmail" class="form-control" placeholder="Email" required></div>
+                    <div class="mb-2"><input type="password" id="regPass" class="form-control" placeholder="Password" required></div>
+                    <div class="mb-2"><input type="text" id="regPin" class="form-control" maxlength="6" placeholder="Trans. PIN (6 digits)" required></div>
+                    <div class="mb-3">
+                        <select id="regRole" class="form-select">
+                            <option value="INVESTOR">Investor</option>
+                            <option value="AGENT">Real Estate Agent</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 py-2">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Suspension Modal -->
+    <div class="modal fade" id="suspendModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background-color: #252525; color: white;">
+                <div class="modal-header border-danger">
+                    <h5 class="modal-title text-danger">⛔ Account Suspended</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Your account has been deactivated by an administrator. You may submit an appeal below.</p>
+                    <textarea id="appealMsg" class="form-control" rows="3" placeholder="Reason for appeal..."></textarea>
+                </div>
+                <div class="modal-footer border-0">
+                    <button onclick="submitAppeal()" class="btn btn-warning">Submit Appeal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let tempToken = ""; // Store token strictly for appeal if needed, though usually banned users can't get tokens
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPass').value;
+            const formData = new FormData();
+            formData.append('username', email);
+            formData.append('password', password);
+
+            try {
+                const res = await axios.post(`${API_URL}/auth/login`, formData);
+                const token = res.data.access_token;
+                
+                // Decode to check payload (optional, usually role is enough)
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                
+                localStorage.setItem('token', token);
+                localStorage.setItem('role', payload.role);
+
+                if (payload.role === 'ADMIN') window.location.href = 'admin_dashboard.html';
+                else if (payload.role === 'AGENT') window.location.href = 'agent_dashboard.html';
+                else window.location.href = 'investor_dashboard.html';
+
+            } catch (err) {
+                // Check for Suspension
+                if (err.response && err.response.data.detail && err.response.data.detail.includes("BANNED")) {
+                    // Logic: The backend actually blocks login if banned, so we might need a workaround to identify user for appeal
+                    // Since we can't get a token, we can't hit the authenticated appeal endpoint easily without public access.
+                    // However, based on my previous code, I updated `auth_router` to use `get_current_user` (not active).
+                    // This means if we temporarily allow login for banned users JUST to appeal, we could do it.
+                    // Assuming standard flow:
+                    alert("Account Suspended. Please contact admin support."); 
+                    // To make the modal work, backend needs to issue a temp token or allow public appeals.
+                } else {
+                    alert("Login Failed: " + (err.response?.data?.detail || "Unknown Error"));
+                }
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const data = {
+                email: document.getElementById('regEmail').value,
+                full_name: document.getElementById('regName').value,
+                password: document.getElementById('regPass').value,
+                transaction_pin: document.getElementById('regPin').value,
+                role: document.getElementById('regRole').value
+            };
+            try {
+                await axios.post(`${API_URL}/auth/signup`, data);
+                alert("Registration Successful! Please wait for Admin Approval.");
+            } catch (err) { alert("Error: " + err.response?.data?.detail); }
+        }
+    </script>
+</body>
+</html>
