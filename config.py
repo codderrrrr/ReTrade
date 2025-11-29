@@ -4,7 +4,7 @@ from typing import Optional
 class Settings(BaseSettings):
     # Database Configuration
     DB_USER: str = "root"
-    DB_PASSWORD: str = "%40Wlanad88c7"
+    DB_PASSWORD: str = "Salman1905"
     DB_HOST: str = "localhost"
     DB_PORT: str = "3306" # Default MySQL port
     DB_NAME: str = "ReTrade"
