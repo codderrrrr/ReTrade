@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Command Center</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Axios -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        /* PowerBI / Financial Theme */
+        body { background-color: #1f1f1f; color: #f3f2f1; font-family: 'Segoe UI', sans-serif; padding-top: 20px; }
+        
+        /* Cards */
+        .card { background-color: #292929; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .card-header { background-color: #333; border-bottom: 1px solid #444; font-weight: 600; color: #F2C811; }
+        
+        /* Navigation */
+        .nav-pills .nav-link { color: #aaa; background-color: #333; margin-right: 8px; border-radius: 4px; }
+        .nav-pills .nav-link.active { background-color: #F2C811; color: #000; font-weight: bold; }
+        .nav-pills .nav-link:hover { color: #fff; background-color: #444; }
+        
+        /* Tables */
+        .table { color: #e0e0e0; margin-bottom: 0; }
+        .table thead { background-color: #000; color: #aaa; font-size: 0.85rem; text-transform: uppercase; }
+        .table-hover tbody tr:hover { background-color: #3a3a3a; color: #fff; }
+        td { vertical-align: middle; border-color: #444; }
+        
+        /* Form Inputs */
+        .form-control { background-color: #333; border: 1px solid #555; color: #fff; }
+        .form-control:focus { background-color: #444; border-color: #F2C811; color: #fff; box-shadow: none; }
+        
+        /* Modals */
+        .modal-content { background-color: #252525; color: #fff; border: 1px solid #444; }
+        .modal-header { border-bottom: 1px solid #444; }
+        .modal-footer { border-top: 1px solid #444; }
+        
+        /* Status Badges */
+        .badge-active { background-color: #107C10; color: white; }
+        .badge-banned { background-color: #E81123; color: white; }
+        .badge-pending { background-color: #FFB900; color: black; }
+        .badge-rejected { background-color: #A4262C; color: white; }
+        .badge-delisted { background-color: #666; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid px-5">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-shield-lock-fill text-danger"></i> Admin <b class="text-white">Command</b></h4>
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted small">Logged in as Super Admin</span>
+                <button onclick="logout()" class="btn btn-outline-secondary btn-sm">Logout</button>
+            </div>
+        </div>
+
+        <!-- Main Navigation -->
+        <ul class="nav nav-pills mb-4" id="adminTab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#approvals" type="button">
+                    <i class="bi bi-inbox"></i> Pending Approvals
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#users" type="button" onclick="loadUsers()">
+                    <i class="bi bi-people"></i> All Users
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#props" type="button" onclick="loadProps()">
+                    <i class="bi bi-houses"></i> All Properties
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            
+            <!-- TAB 1: PENDING APPROVALS -->
+            <div class="tab-pane fade show active" id="approvals">
+                <div class="row g-4">
+                    <!-- Pending Users -->
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header">PENDING USERS</div>
+                            <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
+                                <div id="pendUsers" class="list-group list-group-flush bg-transparent"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Pending Properties -->
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header">PENDING PROPERTIES</div>
+                            <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
+                                <div id="pendProps" class="p-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Appeals -->
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header">NEGOTIATIONS / APPEALS</div>
+                            <div class="table-responsive">
+                                <table class="table table-sm" style="font-size: 0.85rem;">
+                                    <tbody id="appealList"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ALL USERS MANAGEMENT -->
+            <div class="tab-pane fade" id="users">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>User Database</span>
+                        <input type="text" class="form-control form-control-sm w-25" placeholder="Search users..." onkeyup="filterTable('userTable', this.value)">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="userTable">
+                            <thead>
+                                <tr>
+                                    <th>Full Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Wallet Balance</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userListBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: ALL PROPERTIES MANAGEMENT -->
+            <div class="tab-pane fade" id="props">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Property Portfolio</span>
+                        <input type="text" class="form-control form-control-sm w-25" placeholder="Search properties..." onkeyup="filterTable('propTable', this.value)">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="propTable">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Agent</th>
+                                    <th>Valuation</th>
+                                    <th>Share Price</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Adjustments</th>
+                                    <th class="text-end">Mgmt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="propListBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- NEGOTIATION MODAL -->
+    <div class="modal fade" id="resModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">Negotiate Terms</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="resId"><input type="hidden" id="resTotal">
+                    <label class="small text-muted mb-1">Admin Note / Proposal</label>
+                    <textarea id="resMsg" class="form-control mb-3" rows="3"></textarea>
+                    
+                    <div class="p-3 bg-dark rounded border border-secondary">
+                        <h6 class="text-warning mb-2">Propose New Values</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="small">New Price ($)</label>
+                                <input type="number" id="resPrice" class="form-control form-control-sm" oninput="calcVal()">
+                            </div>
+                            <div class="col-6">
+                                <label class="small">Public Shares</label>
+                                <input type="number" id="resShares" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12 mt-2">
+                                <label class="small text-muted">Resulting Valuation</label>
+                                <input type="number" id="resVal" class="form-control form-control-sm bg-secondary text-white" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button onclick="resolve('REJECTED')" class="btn btn-outline-danger">Reject</button>
+                    <button onclick="resolve('APPROVED')" class="btn btn-success">Approve / Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+        
+        const api = axios.create({ baseURL: API_URL, headers: { Authorization: `Bearer ${token}` } });
+        let modal = new bootstrap.Modal(document.getElementById('resModal'));
+
+        // --- TAB 1: LOAD APPROVALS ---
+        async function loadApprovals() {
+            try {
+                // 1. Pending Users
+                const u = await api.get('/admin/approvals/users');
+                const userHtml = u.data.length ? u.data.map(user => `
+                    <div class="list-group-item bg-transparent text-white border-bottom border-secondary d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${user.full_name}</div>
+                            <small class="text-muted">${user.role} | ${user.email}</small>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-success" onclick="revUser('${user.id}', 'ACTIVE')"><i class="bi bi-check-lg"></i></button>
+                            <button class="btn btn-sm btn-danger" onclick="revUser('${user.id}', 'REJECTED')"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                    </div>
+                `).join('') : '<div class="p-3 text-muted">No pending users.</div>';
+                document.getElementById('pendUsers').innerHTML = userHtml;
+
+                // 2. Pending Properties
+                const p = await api.get('/admin/approvals/properties');
+                const propHtml = p.data.length ? p.data.map(prop => `
+                    <div class="mb-3 border-bottom border-secondary pb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong class="text-info">${prop.title}</strong>
+                            <span class="badge bg-secondary">$${prop.total_valuation}</span>
+                        </div>
+                        <div class="small text-muted mb-2">${prop.agent.full_name}</div>
+                        <div class="btn-group w-100">
+                            <button class="btn btn-sm btn-outline-success" onclick="revProp('${prop.id}', 'APPROVED')">Approve</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="revProp('${prop.id}', 'REJECTED')">Reject</button>
+                        </div>
+                    </div>
+                `).join('') : '<div class="text-muted">No pending properties.</div>';
+                document.getElementById('pendProps').innerHTML = propHtml;
+
+                // 3. Appeals
+                const a = await api.get('/admin/appeals');
+                document.getElementById('appealList').innerHTML = a.data.filter(i => i.status === 'PENDING').map(i => `
+                    <tr>
+                        <td>
+                            <div class="fw-bold">${i.agent.full_name}</div>
+                            <small class="text-muted">${i.property.title}</small>
+                        </td>
+                        <td class="text-truncate" style="max-width: 120px;">${i.message}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-primary py-0" onclick="openNeg('${i.id}', ${i.property.price_per_share}, ${i.property.available_shares}, ${i.property.total_shares})">Res</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+            } catch(err) { console.error(err); }
+        }
+
+        // --- TAB 2: LOAD ALL USERS ---
+        async function loadUsers() {
+            const res = await api.get('/admin/manage/users');
+            document.getElementById('userListBody').innerHTML = res.data.map(u => `
+                <tr>
+                    <td>${u.full_name}</td>
+                    <td>${u.email}</td>
+                    <td><span class="badge bg-dark border border-secondary">${u.role}</span></td>
+                    <td><span class="badge ${getStatusBadge(u.status)}">${u.status}</span></td>
+                    <td>$${u.wallet_balance}</td>
+                    <td class="text-end">
+                        ${u.status === 'ACTIVE' 
+                            ? `<button class="btn btn-sm btn-outline-warning" onclick="togUser('${u.id}', 'SUSPEND')"><i class="bi bi-pause-fill"></i> Suspend</button>` 
+                            : `<button class="btn btn-sm btn-outline-success" onclick="togUser('${u.id}', 'ACTIVATE')"><i class="bi bi-play-fill"></i> Activate</button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- TAB 3: LOAD ALL PROPERTIES ---
+        async function loadProps() {
+            const res = await api.get('/admin/manage/properties');
+            document.getElementById('propListBody').innerHTML = res.data.map(p => `
+                <tr>
+                    <td>
+                        <div class="fw-bold text-white">${p.title}</div>
+                        <small class="text-muted">${p.address}</small>
+                    </td>
+                    <td>${p.agent.full_name}</td>
+                    <td>$${p.total_valuation}</td>
+                    <td class="text-info fw-bold">$${p.price_per_share}</td>
+                    <td><span class="badge ${getStatusBadge(p.status)}">${p.status}</span></td>
+                    <td class="text-center">
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-secondary" title="Add Rent" onclick="adj('${p.id}', 'RENT')"><i class="bi bi-cash-coin text-success"></i></button>
+                            <button class="btn btn-outline-secondary" title="Report Damage" onclick="adj('${p.id}', 'DAMAGE')"><i class="bi bi-hammer text-danger"></i></button>
+                        </div>
+                    </td>
+                    <td class="text-end">
+                        ${p.status !== 'DELISTED' 
+                            ? `<button class="btn btn-sm btn-outline-danger" onclick="togProp('${p.id}', 'DELIST')"><i class="bi bi-trash"></i></button>`
+                            : `<button class="btn btn-sm btn-outline-success" onclick="togProp('${p.id}', 'REACTIVATE')"><i class="bi bi-arrow-counterclockwise"></i></button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- ACTIONS ---
+
+        // Negotiation
+        function openNeg(id, price, avail, total) {
+            document.getElementById('resId').value = id;
+            document.getElementById('resTotal').value = total;
+            document.getElementById('resPrice').placeholder = price;
+            document.getElementById('resShares').placeholder = avail;
+            modal.show();
+        }
+        function calcVal() {
+            const p = parseFloat(document.getElementById('resPrice').value);
+            const t = parseInt(document.getElementById('resTotal').value);
+            if(p) document.getElementById('resVal').value = (p * t).toFixed(2);
+        }
+        async function resolve(status) {
+            const id = document.getElementById('resId').value;
+            const payload = {
+                status: status,
+                admin_response: document.getElementById('resMsg').value || status,
+                new_price_per_share: parseFloat(document.getElementById('resPrice').value) || null,
+                new_available_shares: parseInt(document.getElementById('resShares').value) || null
+            };
+            try {
+                await api.put(`/admin/appeals/${id}`, payload);
+                alert("Resolution Sent!");
+                modal.hide(); 
+                loadApprovals();
+            } catch(e) { alert("Error: " + e.response.data.detail); }
+        }
+
+        // User/Prop Toggles
+        async function revUser(id, s) { await api.put(`/admin/approvals/users/${id}`, {status:s}); loadApprovals(); }
+        async function revProp(id, s) { await api.put(`/admin/approvals/properties/${id}`, {status:s}); loadApprovals(); }
+        async function togUser(id, a) { await api.put(`/admin/manage/users/${id}?action=${a}`); loadUsers(); }
+        async function togProp(id, a) { await api.put(`/admin/manage/properties/${id}/status?action=${a}`); loadProps(); }
+        
+        // Valuation Adjustment
+        async function adj(id, type) { 
+            const a = prompt(`Enter ${type} Amount:`); 
+            const d = prompt("Description / Reason:"); 
+            if(a && d) {
+                await api.post(`/admin/properties/${id}/adjustment?type=${type}`, {amount:parseFloat(a), description:d}); 
+                alert("Valuation Updated");
+                loadProps(); 
+            }
+        }
+
+        // Utils
+        function getStatusBadge(s) {
+            if(s==='ACTIVE' || s==='APPROVED') return 'badge-active';
+            if(s==='BANNED' || s==='REJECTED') return 'badge-rejected';
+            if(s==='PENDING') return 'badge-pending';
+            return 'badge-delisted';
+        }
+
+        function filterTable(tableId, query) {
+            const trs = document.querySelectorAll(`#${tableId} tbody tr`);
+            trs.forEach(tr => {
+                const text = tr.innerText.toLowerCase();
+                tr.style.display = text.includes(query.toLowerCase()) ? '' : 'none';
+            });
+        }
+
+        function logout() { localStorage.clear(); window.location.href='index.html'; }
+        
+        // Init
+        loadApprovals();
+    </script>
+</body>
+</html>

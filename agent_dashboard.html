@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Agent Portal</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Axios -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
+    <style>
+        body { background-color: #1f1f1f; color: #f3f2f1; font-family: 'Segoe UI', sans-serif; padding-top: 20px; }
+        .card { background-color: #292929; border: none; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        
+        /* KPI Cards */
+        .kpi-card { border-left: 4px solid #F2C811; }
+        .kpi-value { font-size: 24px; font-weight: bold; color: #fff; }
+        .kpi-label { font-size: 12px; color: #aaa; text-transform: uppercase; }
+        .btn-action { background-color: #333; color: #fff; border: 1px solid #444; }
+        .btn-action:hover { background-color: #444; color: #F2C811; border-color: #F2C811; }
+
+        /* Navigation */
+        .nav-tabs .nav-link { color: #aaa; border: none; cursor: pointer; }
+        .nav-tabs .nav-link:hover { color: #fff; }
+        .nav-tabs .nav-link.active { background-color: #292929; color: #F2C811; border-bottom: 2px solid #F2C811; }
+        
+        /* Inputs */
+        .form-control, .form-select { background-color: #333; border: 1px solid #444; color: #fff; }
+        .form-control:focus { background-color: #444; color: #fff; border-color: #F2C811; box-shadow: none; }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4><i class="bi bi-briefcase text-info"></i> Agent <b class="text-white">Portal</b></h4>
+            <div class="d-flex align-items-center gap-3">
+                <div class="text-end">
+                    <div class="small text-muted">Agent ID</div>
+                    <div class="fw-bold text-white" id="agentName">Loading...</div>
+                </div>
+                <button onclick="logout()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- FINANCIAL KPI SECTION -->
+        <div class="row g-3 mb-4">
+            <!-- Wallet Card -->
+            <div class="col-md-4">
+                <div class="card kpi-card p-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="kpi-label">Wallet Balance</div>
+                            <div class="kpi-value" id="walletBal">$0.00</div>
+                        </div>
+                        <i class="bi bi-wallet2 text-warning fs-3"></i>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button class="btn btn-sm btn-action flex-fill" onclick="addFunds()"><i class="bi bi-plus-lg"></i> Deposit</button>
+                        <button class="btn btn-sm btn-action flex-fill" onclick="withdrawFunds()"><i class="bi bi-bank"></i> Withdraw</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assets Card -->
+            <div class="col-md-4">
+                <div class="card p-3" style="border-left: 4px solid #0078D4;">
+                    <div class="kpi-label">Reserved Asset Value</div>
+                    <div class="kpi-value" id="assetVal">$0.00</div>
+                    <div class="small text-muted mt-2">Value of shares you kept</div>
+                </div>
+            </div>
+
+            <!-- Pending Card -->
+            <div class="col-md-4">
+                <div class="card p-3" style="border-left: 4px solid #E81123;">
+                    <div class="kpi-label">Active Listings</div>
+                    <div class="kpi-value" id="activeCount">0</div>
+                    <div class="small text-muted mt-2">Properties currently live</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs mb-4" id="agentTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="listings-tab" data-bs-toggle="tab" data-bs-target="#listings" type="button" role="tab">My Listings</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="proposals-tab" data-bs-toggle="tab" data-bs-target="#proposals" type="button" role="tab">
+                    Proposals <span class="badge bg-danger rounded-pill" id="propCount">0</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="create-tab" data-bs-toggle="tab" data-bs-target="#create" type="button" role="tab">Create New</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="portfolio-tab" data-bs-toggle="tab" data-bs-target="#portfolio" type="button" role="tab">My Reserved Assets</button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="agentTabContent">
+            
+            <!-- TAB 1: LISTINGS -->
+            <div class="tab-pane fade show active" id="listings" role="tabpanel">
+                <div class="d-flex justify-content-between mb-3">
+                    <small class="text-muted align-self-center">Auto-refreshing every 5s...</small>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Now</button>
+                </div>
+                <div id="myListings" class="row g-3"></div>
+            </div>
+
+            <!-- TAB 2: PROPOSALS -->
+            <div class="tab-pane fade" id="proposals" role="tabpanel">
+                <div id="proposalList" class="row g-3"></div>
+            </div>
+
+            <!-- TAB 3: CREATE -->
+            <div class="tab-pane fade" id="create" role="tabpanel">
+                <div class="card p-4 mx-auto" style="max-width: 700px;">
+                    <h5 class="mb-3 text-warning">List a New Property</h5>
+                    <form onsubmit="createListing(event)">
+                        <div class="row g-3">
+                            <div class="col-12"><label class="small text-muted">Title</label><input id="lTitle" class="form-control" required></div>
+                            <div class="col-12"><label class="small text-muted">Address</label><input id="lAddress" class="form-control" required></div>
+                            <div class="col-md-4">
+                                <label class="small text-muted">Type</label>
+                                <select id="lType" class="form-select">
+                                    <option value="HOUSE">House</option>
+                                    <option value="APARTMENT">Apartment</option>
+                                    <option value="COMMERCIAL">Commercial</option>
+                                    <option value="LAND">Land</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><label class="small text-muted">Beds</label><input id="lBeds" type="number" class="form-control" value="0"></div>
+                            <div class="col-md-4"><label class="small text-muted">Baths</label><input id="lBaths" type="number" class="form-control" value="0"></div>
+                            
+                            <div class="col-12"><hr class="border-secondary"></div>
+
+                            <div class="col-md-6"><label class="small text-muted">Total Valuation ($)</label><input id="lVal" type="number" step="0.01" class="form-control" required></div>
+                            <div class="col-md-6"><label class="small text-muted">Total Shares</label><input id="lShares" type="number" class="form-control" required></div>
+                            
+                            <div class="col-md-6"><label class="small text-muted">Price Per Share ($)</label><input id="lPrice" type="number" step="0.01" class="form-control" required></div>
+                            <div class="col-md-6"><label class="small text-muted">Public Avail. Shares</label><input id="lAvail" type="number" class="form-control" required></div>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 mt-4 fw-bold">Submit Listing</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB 4: PORTFOLIO (WITH SELL BUTTON) -->
+            <div class="tab-pane fade" id="portfolio" role="tabpanel">
+                <div id="agentPortfolio" class="row g-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REQUIRED JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+        
+        const api = axios.create({ 
+            baseURL: API_URL, 
+            headers: { Authorization: `Bearer ${token}` } 
+        });
+
+        // ---------------- LOAD DATA FUNCTION ----------------
+        async function loadData() {
+            try {
+                // 1. User Info & Wallet
+                const userRes = await api.get('/users/me');
+                document.getElementById('agentName').innerText = userRes.data.full_name;
+                document.getElementById('walletBal').innerText = `$${userRes.data.wallet_balance}`;
+
+                // 2. Listings
+                const res = await api.get('/agent/properties/mine');
+                const props = res.data.filter(p => p.status === 'CONSIDERATION');
+                const others = res.data.filter(p => p.status !== 'CONSIDERATION');
+
+                document.getElementById('propCount').innerText = props.length;
+                document.getElementById('activeCount').innerText = others.filter(p => p.status === 'APPROVED').length;
+
+                // Render Listings
+                const listContainer = document.getElementById('myListings');
+                if (others.length === 0) listContainer.innerHTML = '<div class="text-muted">No active listings found.</div>';
+                else listContainer.innerHTML = others.map(p => `
+                    <div class="col-md-4">
+                        <div class="card p-3 h-100 border border-secondary">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge ${getStatusBadge(p.status)}">${p.status}</span>
+                                <small class="text-muted">$${p.total_valuation}</small>
+                            </div>
+                            <h6 class="text-white mb-1 text-truncate">${p.title}</h6>
+                            <small class="text-muted d-block mb-3">${p.available_shares}/${p.total_shares} Shares Public</small>
+                            ${p.status === 'REJECTED' ? `<button onclick="appeal('${p.id}')" class="btn btn-sm btn-outline-warning w-100">Appeal Rejection</button>` : '<small class="text-success"><i class="bi bi-check2"></i> Live</small>'}
+                        </div>
+                    </div>
+                `).join('');
+
+                // Render Proposals
+                const propContainer = document.getElementById('proposalList');
+                if (props.length === 0) propContainer.innerHTML = '<div class="text-muted">No pending proposals.</div>';
+                else propContainer.innerHTML = props.map(p => `
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100 text-white" style="border-left: 4px solid #E81123; background-color: #332020;">
+                            <h5>${p.title}</h5>
+                            <div class="small mb-3 text-warning">Admin proposed new terms:</div>
+                            <ul class="mb-3 small">
+                                <li>New Price: <strong>$${p.price_per_share}</strong></li>
+                                <li>Reserved Shares: <strong>${p.total_shares - p.available_shares}</strong></li>
+                            </ul>
+                            <div class="d-flex gap-2">
+                                <button onclick="accept('${p.id}')" class="btn btn-sm btn-success flex-fill">Accept & Receive Funds</button>
+                                <button onclick="appeal('${p.id}')" class="btn btn-sm btn-outline-light flex-fill">Appeal</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // 3. Portfolio (Updated with Sell Button AND FIX)
+                const portRes = await api.get('/investor/portfolio');
+                const portContainer = document.getElementById('agentPortfolio');
+                let totalAssetVal = 0;
+
+                if (portRes.data.length === 0) portContainer.innerHTML = '<div class="text-muted">You have no reserved shares.</div>';
+                else portContainer.innerHTML = portRes.data.map(i => {
+                    totalAssetVal += parseFloat(i.total_value);
+                    
+                    // FIXED: Using i.asset instead of i.property
+                    return `
+                    <div class="col-md-3">
+                        <div class="card p-3 h-100 border border-secondary">
+                            <h6 class="text-white mb-2 text-truncate">${i.asset.title}</h6>
+                            <div class="d-flex justify-content-between">
+                                <span class="small text-muted">Reserved</span>
+                                <span class="fw-bold text-white">${i.share_count}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="small text-muted">Value</span>
+                                <span class="fw-bold text-info">$${i.total_value}</span>
+                            </div>
+                            <button onclick="sellAsset('${i.asset.id}')" class="btn btn-sm btn-outline-danger w-100 mt-auto">
+                                <i class="bi bi-currency-dollar"></i> Sell Shares
+                            </button>
+                        </div>
+                    </div>
+                `}).join('');
+                
+                document.getElementById('assetVal').innerText = `$${totalAssetVal.toFixed(2)}`;
+
+            } catch(e) { 
+                console.error(e);
+                if(e.response && e.response.status === 401) window.location.href = 'index.html';
+            }
+        }
+
+        // ---------------- ACTION FUNCTIONS ----------------
+
+        // Sell Reserved Asset
+        async function sellAsset(id) {
+            const qty = prompt("Enter number of shares to sell:");
+            if(!qty) return;
+            const pin = prompt("Enter Transaction PIN:");
+            if(!pin) return;
+
+            try {
+                // Agent uses same endpoint as investor to sell back to market
+                await api.post('/investor/orders/sell', {
+                    property_id: id,
+                    type: "MARKET_SELL",
+                    quantity: parseInt(qty),
+                    transaction_pin: pin
+                });
+                alert("Shares Sold! Funds added to Wallet.");
+                loadData(); // Immediate Refresh
+            } catch(err) {
+                alert("Error: " + (err.response?.data?.detail || err.message));
+            }
+        }
+
+        async function addFunds() {
+            const amt = prompt("Amount to Deposit:");
+            if(amt) {
+                await api.post('/wallet/add', {amount: parseFloat(amt)});
+                loadData();
+            }
+        }
+
+        async function withdrawFunds() {
+            const amt = prompt("Amount to Withdraw:");
+            const bank = prompt("Bank Details (IBAN/Account):");
+            const pin = prompt("Enter Transaction PIN:");
+            if(amt && bank && pin) {
+                try {
+                    await api.post('/wallet/withdraw', {
+                        amount: parseFloat(amt),
+                        bank_details: bank,
+                        transaction_pin: pin
+                    });
+                    alert("Withdrawal Request Sent");
+                    loadData();
+                } catch(e) { alert(e.response?.data?.detail); }
+            }
+        }
+
+        async function createListing(e) {
+            e.preventDefault();
+            const data = {
+                title: document.getElementById('lTitle').value,
+                address: document.getElementById('lAddress').value,
+                property_type: document.getElementById('lType').value,
+                bedrooms: parseInt(document.getElementById('lBeds').value) || 0,
+                bathrooms: parseInt(document.getElementById('lBaths').value) || 0,
+                total_valuation: parseFloat(document.getElementById('lVal').value),
+                total_shares: parseInt(document.getElementById('lShares').value),
+                price_per_share: parseFloat(document.getElementById('lPrice').value),
+                available_shares: parseInt(document.getElementById('lAvail').value)
+            };
+            if (data.available_shares > data.total_shares) { alert("Error: Available shares > Total shares"); return; }
+            try { 
+                await api.post('/agent/properties', data); 
+                alert("Listed! Waiting Approval."); 
+                e.target.reset(); 
+                const triggerEl = document.querySelector('#listings-tab');
+                bootstrap.Tab.getInstance(triggerEl).show();
+                loadData(); 
+            } catch(err) { alert("Error: " + err.response?.data?.detail); }
+        }
+
+        async function accept(id) { 
+            try { await api.post(`/agent/properties/${id}/accept`); loadData(); alert("Success! Funds Added."); } 
+            catch(err) { alert(err.response?.data?.detail); }
+        }
+        async function appeal(id) { 
+            const m = prompt("Message:"); if(m) await api.post('/agent/appeals', {property_id:id, message:m}); 
+        }
+
+        function getStatusBadge(status) {
+            if(status === 'APPROVED') return 'bg-success';
+            if(status === 'REJECTED') return 'bg-danger';
+            if(status === 'CONSIDERATION') return 'bg-warning text-dark';
+            return 'bg-secondary';
+        }
+
+        function logout() { localStorage.clear(); window.location.href='index.html'; }
+        
+        // --- AUTO UPDATE ---
+        loadData();
+        setInterval(loadData, 5000); // 5 Seconds Auto-Refresh
+    </script>
+</body>
+</html>
