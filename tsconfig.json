@@ -15,5 +15,5 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-  ]
+, "app/(app)/_layout.js", "app/_layout.js", "app/(app)/AccountScreen.js", "app/(app)/WishlistScreen.js", "app/(app)/MarketScreen.js", "app/(app)/HomeScreen.js"  ]
 }
