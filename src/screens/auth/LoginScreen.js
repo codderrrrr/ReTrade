@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { jwtDecode } from "jwt-decode";
 import React, { useState } from 'react';
 import {
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 export default function LoginScreen() {
@@ -47,12 +48,22 @@ export default function LoginScreen() {
         await AsyncStorage.setItem('token_type', data.token_type);
         console.log('Login Response: ', data);
 
-        Alert.alert('Success', 'Logged in successfully!');
+        const decoded = jwtDecode(data.access_token);
+        const role = decoded.role;
 
         // Navigate based on user type
-        if (userType === 'admin') {
-            router.replace('/(admin)/UsersApprovals')
+        if (userType === 'admin' && role === 'ADMIN') {
+          router.replace('/(admin)/UsersApprovals');
         }
+        else if (userType === 'agent' && role === 'AGENT') {
+          router.replace('/(agent)/ListProperties');
+        }
+        else if (userType === 'investor' && role === 'INVESTOR') {
+    
+        }
+        else {
+          Alert.alert('Error', 'Invalid Credentials!');
+        }       
       } else {
         // Handle backend errors
         if (data.detail) {
