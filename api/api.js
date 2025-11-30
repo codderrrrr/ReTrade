@@ -67,14 +67,47 @@ export const buyProperty = async ({ token, property_id, transaction_pin, quantit
   try {
     const response = await axios.post(
       `${API_URL}/investor/orders/buy`,
-      { property_id, transaction_pin, quantity, target_price },
+      { 
+        property_id, 
+        transaction_pin, 
+        quantity, 
+        target_price,
+        type: "MARKET_BUY"  // <-- required field
+      },
       { headers: { Authorization: `Bearer ${token}` } }
     );
     return response.data;
   } catch (error) {
-    // Safely handle cases where error.response is undefined
     console.error(
       "Error buying property:",
+      error.response?.data?.detail || error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const sellProperty = async ({
+  token,
+  property_id,
+  quantity,
+  target_price = 0,
+}) => {
+  try {
+    const response = await axios.post(
+      `${API_URL}/investor/orders/sell`,
+      {
+        property_id,
+        transaction_pin: "user2", // hardcoded like buy API
+        quantity,
+        target_price,
+        type: "MARKET_BUY", // keep same as API requirement
+      },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "Error selling property:",
       error.response?.data?.detail || error.response?.data || error.message
     );
     throw error;

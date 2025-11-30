@@ -15,23 +15,28 @@ import { buyProperty, getMarketData } from "../../api/api";
 export default function MarketScreen() {
   const [market, setMarket] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [wishlist, setWishlist] = useState({}); // track wishlist status by property id
-
+  const [wishlist, setWishlist] = useState({});
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [currentProperty, setCurrentProperty] = useState(null);
-  const [transactionPin, setTransactionPin] = useState("user2");
+  const [transactionPin, setTransactionPin] = useState("user2"); // user2 PIN
 
-  // Custom Alert state
   const [showCustomAlert, setShowCustomAlert] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
 
   const token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUzMTI5N30.lcdRQm1dDDCxazk364DegZ43uGSVydtOYcKjgt4ygfw"
-    
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUzNDQ0Nn0.VE055FkkzFh6C3sX7VPr9YJX_lWt0mZW-n7iPFgXPNk";
+
   const showAlert = (title, message) => {
     setAlertTitle(title);
-    setAlertMessage(message);
+    // If message is object/array, convert to string
+    if (Array.isArray(message)) {
+      setAlertMessage(message.map((e) => e.msg).join("\n"));
+    } else if (typeof message === "object") {
+      setAlertMessage(JSON.stringify(message));
+    } else {
+      setAlertMessage(message);
+    }
     setShowCustomAlert(true);
   };
 
@@ -52,13 +57,13 @@ export default function MarketScreen() {
 
   const handleBuyPress = (property) => {
     setCurrentProperty(property);
-    setTransactionPin("");
+    setTransactionPin("user2"); // prefill PIN
     setShowBuyModal(true);
   };
 
   const confirmBuy = async () => {
-    if (!transactionPin) {
-      showAlert("Error", "Please enter your transaction PIN");
+    if (!transactionPin || transactionPin.length < 4) {
+      showAlert("Error", "Transaction PIN must be at least 4 characters");
       return;
     }
     try {
@@ -68,6 +73,7 @@ export default function MarketScreen() {
         transaction_pin: transactionPin,
         quantity: 1,
         target_price: 0,
+        type: "MARKET_BUY", // ✅ required field
       });
       showAlert("Success", `Purchased shares of ${currentProperty.title}`);
       setShowBuyModal(false);
@@ -75,7 +81,9 @@ export default function MarketScreen() {
       console.log(err);
       showAlert(
         "Error",
-        err.response?.data?.detail || err.response?.data || err.message
+        Array.isArray(err.response?.data)
+          ? err.response.data.map((e) => e.msg).join("\n")
+          : err.response?.data?.detail || err.response?.data || err.message
       );
     }
   };
@@ -188,10 +196,7 @@ export default function MarketScreen() {
                 value={transactionPin}
                 onChangeText={setTransactionPin}
               />
-              <TouchableOpacity
-                style={styles.modalButton}
-                onPress={confirmBuy}
-              >
+              <TouchableOpacity style={styles.modalButton} onPress={confirmBuy}>
                 <Text style={styles.modalButtonText}>Buy</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -303,7 +308,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
   },
-  modalTitle: { fontSize: 20, fontWeight: "700", color: "#FFF", marginBottom: 12 },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#FFF",
+    marginBottom: 12,
+  },
   modalInput: {
     backgroundColor: "#242424",
     color: "#FFF",
@@ -311,7 +321,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
-  modalButton: { backgroundColor: "#4EFFA5", padding: 14, borderRadius: 12, marginBottom: 10 },
+  modalButton: {
+    backgroundColor: "#4EFFA5",
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
   modalButtonText: { color: "#121212", fontWeight: "700", textAlign: "center" },
   cancelButton: { backgroundColor: "#FF5C5C" },
   // Custom Alert styles
@@ -328,8 +343,23 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: "center",
   },
-  alertTitle: { fontSize: 18, fontWeight: "700", color: "#FFF", marginBottom: 10 },
-  alertMessage: { fontSize: 14, color: "#B0B0B0", marginBottom: 20, textAlign: "center" },
-  alertButton: { backgroundColor: "#4EFFA5", padding: 12, borderRadius: 12, width: "50%" },
+  alertTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#FFF",
+    marginBottom: 10,
+  },
+  alertMessage: {
+    fontSize: 14,
+    color: "#B0B0B0",
+    marginBottom: 20,
+    textAlign: "center",
+  },
+  alertButton: {
+    backgroundColor: "#4EFFA5",
+    padding: 12,
+    borderRadius: 12,
+    width: "50%",
+  },
   alertButtonText: { color: "#121212", fontWeight: "700", textAlign: "center" },
 });

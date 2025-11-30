@@ -22,7 +22,7 @@ export default function AccountScreen() {
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 
   const token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUyNzI4MX0.EMmy9nh-PTHqQEcyiO2vd9Z0UKdZ7dg_jA2E8z4ZgM4";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUzNDQ0Nn0.VE055FkkzFh6C3sX7VPr9YJX_lWt0mZW-n7iPFgXPNk";
 
   useEffect(() => {
     const fetchData = async () => {
