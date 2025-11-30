@@ -1,139 +1,335 @@
+import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-
-const marketData = [
-  { id: "1", name: "Apple", price: 150.5, change: 2.5, changePercent: 1.69 },
-  {
-    id: "2",
-    name: "Google",
-    price: 140.25,
-    change: -1.75,
-    changePercent: -1.23,
-  },
-  { id: "3", name: "Amazon", price: 175.8, change: 3.2, changePercent: 1.85 },
-  { id: "4", name: "Tesla", price: 242.6, change: -5.4, changePercent: -2.18 },
-  {
-    id: "5",
-    name: "Microsoft",
-    price: 380.45,
-    change: 4.15,
-    changePercent: 1.1,
-  },
-  { id: "6", name: "Meta", price: 480.2, change: -8.5, changePercent: -1.74 },
-];
+import { buyProperty, getMarketData } from "../../api/api";
 
 export default function MarketScreen() {
-  const handleAddToWishlist = (id, name) => {
-    console.log(`Added ${name} to wishlist`);
+  const [market, setMarket] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [wishlist, setWishlist] = useState({}); // track wishlist status by property id
+
+  const [showBuyModal, setShowBuyModal] = useState(false);
+  const [currentProperty, setCurrentProperty] = useState(null);
+  const [transactionPin, setTransactionPin] = useState("user2");
+
+  // Custom Alert state
+  const [showCustomAlert, setShowCustomAlert] = useState(false);
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const token =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUzMTI5N30.lcdRQm1dDDCxazk364DegZ43uGSVydtOYcKjgt4ygfw"
+    
+  const showAlert = (title, message) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setShowCustomAlert(true);
   };
 
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingBottom: 30 }}
-    >
-      <Text style={styles.sectionTitle}>Market Overview</Text>
+  useEffect(() => {
+    const fetchMarket = async () => {
+      try {
+        const data = await getMarketData();
+        setMarket(data);
+      } catch (err) {
+        console.log("Error fetching market:", err);
+        showAlert("Error", "Failed to load market data");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMarket();
+  }, []);
 
-      <View style={styles.headerRow}>
-        <Text style={[styles.headerText, { flex: 1 }]}>Stock</Text>
-        <Text style={[styles.headerText, { flex: 1 }]}>Price</Text>
-        <Text style={[styles.headerText, { flex: 1 }]}>Change</Text>
-        <Text style={[styles.headerText, { flex: 0.7 }]}>Action</Text>
+  const handleBuyPress = (property) => {
+    setCurrentProperty(property);
+    setTransactionPin("");
+    setShowBuyModal(true);
+  };
+
+  const confirmBuy = async () => {
+    if (!transactionPin) {
+      showAlert("Error", "Please enter your transaction PIN");
+      return;
+    }
+    try {
+      const data = await buyProperty({
+        token,
+        property_id: currentProperty.id,
+        transaction_pin: transactionPin,
+        quantity: 1,
+        target_price: 0,
+      });
+      showAlert("Success", `Purchased shares of ${currentProperty.title}`);
+      setShowBuyModal(false);
+    } catch (err) {
+      console.log(err);
+      showAlert(
+        "Error",
+        err.response?.data?.detail || err.response?.data || err.message
+      );
+    }
+  };
+
+  const toggleWishlist = (id) => {
+    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#4EFFA5" />
       </View>
+    );
+  }
 
-      {marketData.map((item) => (
-        <View key={item.id} style={styles.marketCard}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.stockName}>{item.name}</Text>
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 30 }}
+      >
+        <View style={styles.emptyHeader} />
+
+        {market.map((item) => (
+          <View key={item.id} style={styles.propertyCard}>
+            <View style={styles.topRow}>
+              <Image
+                source={require("../../assets/images/house_icon.png")}
+                style={styles.houseIcon}
+              />
+              <Text style={styles.title}>{item.title}</Text>
+              <TouchableOpacity onPress={() => toggleWishlist(item.id)}>
+                <Text
+                  style={[
+                    styles.wishlist,
+                    wishlist[item.id] && { color: "#4EFFA5" },
+                  ]}
+                >
+                  {wishlist[item.id] ? "♥" : "♡"}
+                </Text>
+              </TouchableOpacity>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.price}>Rs {item.price.toFixed(2)}</Text>
+
+            <Text style={styles.description}>{item.description}</Text>
+
+            <View style={styles.infoCard}>
+              <Text style={styles.infoLabel}>Address</Text>
+              <Text style={styles.infoValue}>{item.address}</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  styles.change,
-                  { color: item.change >= 0 ? "#4EFFA5" : "#FF5C5C" },
-                ]}
-              >
-                {item.change >= 0 ? "+" : ""}
-                {item.change.toFixed(2)} ({item.changePercent.toFixed(2)}%)
+
+            <View style={styles.infoCard}>
+              <View style={styles.verticalRow}>
+                <Text style={styles.smallLabel}>Total Valuation</Text>
+                <Text style={styles.smallValue}>
+                  Rs {parseFloat(item.total_valuation).toFixed(2)}
+                </Text>
+              </View>
+              <View style={styles.verticalRow}>
+                <Text style={styles.smallLabel}>Available Shares</Text>
+                <Text style={styles.smallValue}>{item.available_shares}</Text>
+              </View>
+              <View style={styles.verticalRow}>
+                <Text style={styles.smallLabel}>Accumulated Rent</Text>
+                <Text style={styles.smallValue}>
+                  Rs {parseFloat(item.accumulated_rent || 0).toFixed(2)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.row}>
+              <View style={styles.smallCard}>
+                <Text style={styles.smallLabel}>Bedrooms</Text>
+                <Text style={styles.smallValue}>{item.bedrooms}</Text>
+              </View>
+              <View style={styles.smallCard}>
+                <Text style={styles.smallLabel}>Bathrooms</Text>
+                <Text style={styles.smallValue}>{item.bathrooms}</Text>
+              </View>
+              <View style={styles.smallCard}>
+                <Text style={styles.smallLabel}>Price/Share</Text>
+                <Text style={styles.smallValue}>
+                  Rs {parseFloat(item.price_per_share).toFixed(2)}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.buyButton}
+              onPress={() => handleBuyPress(item)}
+            >
+              <Text style={styles.buyButtonText}>Buy</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
+
+        {/* ===== Buy Modal ===== */}
+        <Modal visible={showBuyModal} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              <Text style={styles.modalTitle}>
+                Buy Shares: {currentProperty?.title}
               </Text>
-            </View>
-            <View style={{ flex: 0.7, alignItems: "center" }}>
+              <TextInput
+                placeholder="Enter Transaction PIN"
+                placeholderTextColor="#888"
+                keyboardType="numeric"
+                secureTextEntry
+                style={styles.modalInput}
+                value={transactionPin}
+                onChangeText={setTransactionPin}
+              />
               <TouchableOpacity
-                style={styles.wishlistButton}
-                onPress={() => handleAddToWishlist(item.id, item.name)}
+                style={styles.modalButton}
+                onPress={confirmBuy}
               >
-                <Text style={styles.wishlistButtonText}>♡</Text>
+                <Text style={styles.modalButtonText}>Buy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={() => setShowBuyModal(false)}
+              >
+                <Text style={styles.modalButtonText}>Cancel</Text>
               </TouchableOpacity>
             </View>
           </View>
+        </Modal>
+      </ScrollView>
+
+      {/* ===== Custom Alert Modal ===== */}
+      <Modal visible={showCustomAlert} transparent animationType="fade">
+        <View style={styles.alertOverlay}>
+          <View style={styles.alertBox}>
+            <Text style={styles.alertTitle}>{alertTitle}</Text>
+            <Text style={styles.alertMessage}>{alertMessage}</Text>
+            <TouchableOpacity
+              style={styles.alertButton}
+              onPress={() => setShowCustomAlert(false)}
+            >
+              <Text style={styles.alertButtonText}>OK</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      ))}
-    </ScrollView>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  emptyHeader: { height: 45 },
   container: {
     flex: 1,
     backgroundColor: "#121212",
     paddingHorizontal: 16,
     paddingTop: 20,
   },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#FFF",
-    marginBottom: 20,
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#121212",
   },
-  headerRow: {
-    flexDirection: "row",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+  propertyCard: {
+    backgroundColor: "#242424",
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  topRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
+  houseIcon: { width: 40, height: 40, marginRight: 12 },
+  title: { fontSize: 20, fontWeight: "700", color: "#FFF", flex: 1 },
+  wishlist: { fontSize: 22, marginLeft: 8, color: "#FF5C5C" },
+  description: { color: "#B0B0B0", fontSize: 14, marginBottom: 12 },
+  infoCard: {
     backgroundColor: "#1E1E1E",
     borderRadius: 12,
+    padding: 12,
     marginBottom: 12,
   },
-  headerText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#B0B0B0",
-    textAlign: "center",
+  infoLabel: { color: "#B0B0B0", fontSize: 12, fontWeight: "500" },
+  infoValue: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  verticalRow: { marginBottom: 8 },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 12,
   },
-  marketCard: {
-    backgroundColor: "#242424",
+  smallCard: {
+    backgroundColor: "#1E1E1E",
+    flex: 1,
     borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 4,
+    padding: 12,
+    marginHorizontal: 4,
+    alignItems: "center",
   },
-  row: { flexDirection: "row", alignItems: "center" },
-  stockName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#E5E5E5",
-    textAlign: "center",
+  smallLabel: {
+    color: "#B0B0B0",
+    fontSize: 12,
+    fontWeight: "500",
+    marginBottom: 4,
   },
-  price: {
-    fontSize: 14,
-    fontWeight: "700",
+  smallValue: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  buyButton: {
+    backgroundColor: "#4EFFA5",
+    borderRadius: 12,
+    paddingVertical: 12,
+    marginTop: 8,
+    alignItems: "center",
+  },
+  buyButtonText: { fontSize: 16, fontWeight: "700", color: "#121212" },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  modalContainer: {
+    width: "85%",
+    backgroundColor: "#1E1E1E",
+    borderRadius: 16,
+    padding: 20,
+  },
+  modalTitle: { fontSize: 20, fontWeight: "700", color: "#FFF", marginBottom: 12 },
+  modalInput: {
+    backgroundColor: "#242424",
     color: "#FFF",
-    textAlign: "center",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
   },
-  change: { fontSize: 12, fontWeight: "600", textAlign: "center" },
-  wishlistButton: { paddingVertical: 6, paddingHorizontal: 10 },
-  wishlistButtonText: { fontSize: 18, color: "#FF5C5C" },
+  modalButton: { backgroundColor: "#4EFFA5", padding: 14, borderRadius: 12, marginBottom: 10 },
+  modalButtonText: { color: "#121212", fontWeight: "700", textAlign: "center" },
+  cancelButton: { backgroundColor: "#FF5C5C" },
+  // Custom Alert styles
+  alertOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  alertBox: {
+    width: "75%",
+    backgroundColor: "#1E1E1E",
+    borderRadius: 16,
+    padding: 20,
+    alignItems: "center",
+  },
+  alertTitle: { fontSize: 18, fontWeight: "700", color: "#FFF", marginBottom: 10 },
+  alertMessage: { fontSize: 14, color: "#B0B0B0", marginBottom: 20, textAlign: "center" },
+  alertButton: { backgroundColor: "#4EFFA5", padding: 12, borderRadius: 12, width: "50%" },
+  alertButtonText: { color: "#121212", fontWeight: "700", textAlign: "center" },
 });

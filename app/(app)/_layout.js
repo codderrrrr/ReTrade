@@ -1,5 +1,11 @@
 import { Slot, useRouter, useSegments } from "expo-router";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 const tabs = [
   { label: "Home", route: "/HomeScreen" },
@@ -21,7 +27,12 @@ function BottomTabs() {
           style={styles.tabItem}
           onPress={() => router.push(tab.route)}
         >
-          <Text style={[styles.tabText, currentRoute === tab.route && styles.activeTab]}>
+          <Text
+            style={[
+              styles.tabText,
+              currentRoute === tab.route && styles.activeTab,
+            ]}
+          >
             {tab.label}
           </Text>
         </TouchableOpacity>

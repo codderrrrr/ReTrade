@@ -13,8 +13,7 @@ export default function HomeScreen() {
   const [portfolio, setPortfolio] = useState([]);
 
   useEffect(() => {
-    const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUxMDU1OX0.isy-4wdOlOWuFYoSwtp0MDj5VkX9-nwFK70ymGi4nXk";
-    
+    const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMkBleGFtcGxlLmNvbSIsInJvbGUiOiJJTlZFU1RPUiIsImV4cCI6MTc2NDUzMTI5N30.lcdRQm1dDDCxazk364DegZ43uGSVydtOYcKjgt4ygfw"
     getUserProfile(token)
       .then(setUser)
       .catch((err) => console.log("Error fetching user:", err));
@@ -44,6 +43,7 @@ export default function HomeScreen() {
       style={styles.container}
       contentContainerStyle={{ paddingBottom: 30 }}
     >
+      <View style={styles.emptyHeader} />
       {/* Account Card */}
       <View style={[styles.card, styles.accountCard]}>
         <Text style={styles.cardTitle}>{user.full_name}</Text>
@@ -99,6 +99,10 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyHeader: {
+  height: 45, 
+  width: "100%",
+  },
   container: {
     flex: 1,
     backgroundColor: "#121212",
