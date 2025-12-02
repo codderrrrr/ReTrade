@@ -58,59 +58,57 @@ export default function HomeScreen() {
 
   const handleSellPress = (property) => {
     setCurrentSellProperty(property);
-    setSellQuantity("1");
+    setSellQuantity("");
     setShowSellModal(true);
   };
 
   const confirmSell = async () => {
-  const quantityToSell = parseInt(sellQuantity);
-  if (!sellQuantity || quantityToSell <= 0) {
-    showAlert("Error", "Quantity must be greater than 0");
-    return;
-  }
+    const quantityToSell = parseInt(sellQuantity);
+    if (!sellQuantity || quantityToSell <= 0) {
+      showAlert("Error", "Quantity must be greater than 0");
+      return;
+    }
 
-  if (quantityToSell > currentSellProperty.share_count) {
-    showAlert(
-      "Error",
-      `You only have ${currentSellProperty.share_count} shares`
-    );
-    return;
-  }
+    if (quantityToSell > currentSellProperty.share_count) {
+      showAlert(
+        "Error",
+        `You only have ${currentSellProperty.share_count} shares`
+      );
+      return;
+    }
 
-  try {
-    await sellProperty({
-      token,
-      property_id: currentSellProperty.asset.id,
-      quantity: quantityToSell,
-      target_price: 0,
-    });
+    try {
+      await sellProperty({
+        token,
+        property_id: currentSellProperty.asset.id,
+        quantity: quantityToSell,
+        target_price: 0,
+      });
 
-    showAlert(
-      "Success",
-      `Sold ${quantityToSell} shares of ${currentSellProperty.asset.title}`
-    );
-    setShowSellModal(false);
+      showAlert(
+        "Success",
+        `Sold ${quantityToSell} shares of ${currentSellProperty.asset.title}`
+      );
+      setShowSellModal(false);
 
-    // Refresh user and portfolio after selling
-    const [updatedUser, updatedPortfolio] = await Promise.all([
-      getUserProfile(token),
-      getPortfolio(token),
-    ]);
+      // Refresh user and portfolio after selling
+      const [updatedUser, updatedPortfolio] = await Promise.all([
+        getUserProfile(token),
+        getPortfolio(token),
+      ]);
 
-    setUser(updatedUser);
-    setPortfolio(filterActivePortfolio(updatedPortfolio));
-  } catch (err) {
-    console.log(err);
-    showAlert(
-      "Error",
-      Array.isArray(err.response?.data)
-        ? err.response.data.map((e) => e.msg).join("\n")
-        : err.response?.data?.detail || err.response?.data || err.message
-    );
-  }
-};
-
-  
+      setUser(updatedUser);
+      setPortfolio(filterActivePortfolio(updatedPortfolio));
+    } catch (err) {
+      console.log(err);
+      showAlert(
+        "Error",
+        Array.isArray(err.response?.data)
+          ? err.response.data.map((e) => e.msg).join("\n")
+          : err.response?.data?.detail || err.response?.data || err.message
+      );
+    }
+  };
 
   if (!user) {
     return (
