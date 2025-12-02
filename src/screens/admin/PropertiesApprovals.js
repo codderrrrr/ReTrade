@@ -22,8 +22,10 @@ export default function PropertiesApprovals() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState(null);
-  const [actionType, setActionType] = useState(null); // 'approve' or 'reject'
+  const [actionType, setActionType] = useState(null); // 'approve', 'reject', 'adjust'
   const [adminResponse, setAdminResponse] = useState("");
+  const [rent, setRent] = useState("");
+  const [damages, setDamages] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchPendingProperties = async () => {
@@ -57,6 +59,7 @@ export default function PropertiesApprovals() {
     fetchPendingProperties();
   }, []);
 
+  // Handle Approve/Reject
   const handleApprovalAction = async () => {
     if (!adminResponse.trim()) {
       Alert.alert("Required", "Please provide a response message");
@@ -91,8 +94,7 @@ export default function PropertiesApprovals() {
           "Success",
           `Property ${actionType === "approve" ? "approved" : "rejected"} successfully!`
         );
-        
-        // Update local state
+
         setProperties((prev) =>
           prev.map((prop) =>
             prop.id === selectedProperty.id
@@ -100,11 +102,10 @@ export default function PropertiesApprovals() {
               : prop
           )
         );
-        
+
         closeModal();
-        fetchPendingProperties(); // Refresh the list
+        fetchPendingProperties();
       } else {
-        // Handle backend errors
         if (data.detail && Array.isArray(data.detail)) {
           const messages = data.detail.map((err) => `${err.loc[1]}: ${err.msg}`);
           Alert.alert("Validation Error", messages.join("\n"));
@@ -122,10 +123,72 @@ export default function PropertiesApprovals() {
     }
   };
 
+  // Handle Adjust Property
+  const handleAdjustAction = async () => {
+    if (!rent.trim() && !damages.trim()) {
+      Alert.alert("Required", "Please enter Rent and/or Damages values");
+      return;
+    }
+  
+    setActionLoading(true);
+  
+    try {
+      const token = await AsyncStorage.getItem("access_token");
+      const requests = [];
+  
+      if (rent.trim() && adminResponse.trim()) {
+        requests.push(
+          fetch(`${BACK_END_URL}/admin/properties/${selectedProperty.id}/adjustment?type=RENT`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ amount: parseFloat(rent), description: adminResponse }),
+          })
+        );
+      }
+  
+      if (damages.trim() && adminResponse.trim()) {
+        requests.push(
+          fetch(`${BACK_END_URL}/admin/properties/${selectedProperty.id}/adjustment?type=DAMAGE`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ amount: parseFloat(damages), description: adminResponse  }),
+          })
+        );
+      }
+  
+      const responses = await Promise.all(requests);
+      for (let res of responses) {
+        const data = await res.json();
+        console.log(data);
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to adjust property");
+        }
+      }
+  
+      Alert.alert("Success", "Property adjusted successfully!");
+      closeModal();
+      fetchPendingProperties();
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Error", err.message || "Something went wrong");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+  
+
   const openModal = (property, type) => {
     setSelectedProperty(property);
     setActionType(type);
     setAdminResponse("");
+    setRent("");
+    setDamages("");
     setModalVisible(true);
   };
 
@@ -134,6 +197,8 @@ export default function PropertiesApprovals() {
     setSelectedProperty(null);
     setActionType(null);
     setAdminResponse("");
+    setRent("");
+    setDamages("");
   };
 
   const getStatusColor = (status) => {
@@ -207,7 +272,7 @@ export default function PropertiesApprovals() {
         </View>
         <View style={styles.infoBox}>
           <Text style={styles.infoLabel}>Price/Share</Text>
-          <Text style={styles.infoValue}>💰 ${item.price_per_share}</Text>
+          <Text style={styles.infoValue}>💰 Rs.{item.price_per_share}</Text>
         </View>
       </View>
 
@@ -215,7 +280,7 @@ export default function PropertiesApprovals() {
       <View style={styles.financialSection}>
         <View style={styles.financialItem}>
           <Text style={styles.financialLabel}>Total Valuation</Text>
-          <Text style={styles.financialValue}>${item.total_valuation}</Text>
+          <Text style={styles.financialValue}>Rs.{item.total_valuation}</Text>
         </View>
         <View style={styles.financialItem}>
           <Text style={styles.financialLabel}>Available Shares</Text>
@@ -223,7 +288,11 @@ export default function PropertiesApprovals() {
         </View>
         <View style={styles.financialItem}>
           <Text style={styles.financialLabel}>Accumulated Rent</Text>
-          <Text style={styles.financialValue}>${item.accumulated_rent}</Text>
+          <Text style={styles.financialValue}>Rs.{item.accumulated_rent}</Text>
+        </View>
+        <View style={styles.financialItem}>
+          <Text style={styles.financialLabel}>Total Damages</Text>
+          <Text style={styles.financialValue}>Rs.{item.total_damages}</Text>
         </View>
       </View>
 
@@ -242,11 +311,19 @@ export default function PropertiesApprovals() {
           >
             <Text style={styles.actionBtnText}>✓ Approve</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={[styles.actionBtn, styles.rejectBtn]}
             onPress={() => openModal(item, "reject")}
           >
             <Text style={styles.actionBtnText}>✗ Reject</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.adjustBtn]}
+            onPress={() => openModal(item, "adjust")}
+          >
+            <Text style={styles.actionBtnText}>⚙️ Adjust</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -284,7 +361,7 @@ export default function PropertiesApprovals() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* Approval/Rejection Modal */}
+      {/* Modal */}
       <Modal
         visible={modalVisible}
         transparent
@@ -294,68 +371,125 @@ export default function PropertiesApprovals() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalTitle}>
-                {actionType === "approve" ? "Approve Property" : "Reject Property"}
-              </Text>
-
               {selectedProperty && (
                 <>
-                  <View style={styles.modalPropertyInfo}>
-                    <Text style={styles.modalPropertyTitle}>
-                      {selectedProperty.title}
-                    </Text>
-                    <Text style={styles.modalPropertyAddress}>
-                      📍 {selectedProperty.address}
-                    </Text>
-                  </View>
+                  {actionType === "approve" || actionType === "reject" ? (
+                    <>
+                      <Text style={styles.modalTitle}>
+                        {actionType === "approve" ? "Approve Property" : "Reject Property"}
+                      </Text>
 
-                  <Text style={styles.inputLabel}>
-                    {actionType === "approve"
-                      ? "Approval Message (Required)"
-                      : "Rejection Reason (Required)"}
-                  </Text>
-                  <TextInput
-                    style={styles.textArea}
-                    placeholder={
-                      actionType === "approve"
-                        ? "Enter approval message for the agent..."
-                        : "Provide reason for rejection..."
-                    }
-                    value={adminResponse}
-                    onChangeText={setAdminResponse}
-                    multiline
-                    numberOfLines={4}
-                    textAlignVertical="top"
-                  />
+                      <View style={styles.modalPropertyInfo}>
+                        <Text style={styles.modalPropertyTitle}>{selectedProperty.title}</Text>
+                        <Text style={styles.modalPropertyAddress}>📍 {selectedProperty.address}</Text>
+                      </View>
 
-                  <View style={styles.modalButtons}>
-                    <TouchableOpacity
-                      style={[styles.modalBtn, styles.modalCancelBtn]}
-                      onPress={closeModal}
-                      disabled={actionLoading}
-                    >
-                      <Text style={styles.modalCancelBtnText}>Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.modalBtn,
-                        actionType === "approve"
-                          ? styles.modalApproveBtn
-                          : styles.modalRejectBtn,
-                        actionLoading && styles.modalBtnDisabled,
-                      ]}
-                      onPress={handleApprovalAction}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? (
-                        <ActivityIndicator color="#fff" size="small" />
-                      ) : (
-                        <Text style={styles.modalActionBtnText}>
-                          {actionType === "approve" ? "Approve" : "Reject"}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
+                      <Text style={styles.inputLabel}>
+                        {actionType === "approve"
+                          ? "Approval Message (Required)"
+                          : "Rejection Reason (Required)"}
+                      </Text>
+                      <TextInput
+                        style={styles.textArea}
+                        placeholder={
+                          actionType === "approve"
+                            ? "Enter approval message for the agent..."
+                            : "Provide reason for rejection..."
+                        }
+                        value={adminResponse}
+                        onChangeText={setAdminResponse}
+                        multiline
+                        numberOfLines={4}
+                        textAlignVertical="top"
+                      />
+
+                      <View style={styles.modalButtons}>
+                        <TouchableOpacity
+                          style={[styles.modalBtn, styles.modalCancelBtn]}
+                          onPress={closeModal}
+                          disabled={actionLoading}
+                        >
+                          <Text style={styles.modalCancelBtnText}>Cancel</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[
+                            styles.modalBtn,
+                            actionType === "approve" ? styles.modalApproveBtn : styles.modalRejectBtn,
+                            actionLoading && styles.modalBtnDisabled,
+                          ]}
+                          onPress={handleApprovalAction}
+                          disabled={actionLoading}
+                        >
+                          {actionLoading ? (
+                            <ActivityIndicator color="#fff" size="small" />
+                          ) : (
+                            <Text style={styles.modalActionBtnText}>
+                              {actionType === "approve" ? "Approve" : "Reject"}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    </>
+                  ) : (
+                    // Adjust Modal
+                    <>
+                      <Text style={styles.modalTitle}>Adjust Property</Text>
+
+                      <View style={styles.modalPropertyInfo}>
+                        <Text style={styles.modalPropertyTitle}>{selectedProperty.title}</Text>
+                        <Text style={styles.modalPropertyAddress}>📍 {selectedProperty.address}</Text>
+                      </View>
+
+                      <Text style={styles.inputLabel}>New Rent</Text>
+                      <TextInput
+                        style={styles.textArea}
+                        placeholder="Enter new rent amount..."
+                        value={rent}
+                        onChangeText={setRent}
+                        keyboardType="numeric"
+                      />
+
+                      <Text style={styles.inputLabel}>Damages</Text>
+                      <TextInput
+                        style={styles.textArea}
+                        placeholder="Enter damages amount..."
+                        value={damages}
+                        onChangeText={setDamages}
+                        keyboardType="numeric"
+                      />
+
+                      <TextInput
+                        style={styles.textArea}
+                        placeholder='Enter Decription of your Change...'
+                        value={adminResponse}
+                        onChangeText={setAdminResponse}
+                        multiline
+                        numberOfLines={4}
+                        textAlignVertical="top"
+                      />
+
+                      <View style={styles.modalButtons}>
+                        <TouchableOpacity
+                          style={[styles.modalBtn, styles.modalCancelBtn]}
+                          onPress={closeModal}
+                          disabled={actionLoading}
+                        >
+                          <Text style={styles.modalCancelBtnText}>Cancel</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.modalBtn, styles.adjustBtn, actionLoading && styles.modalBtnDisabled]}
+                          onPress={handleAdjustAction}
+                          disabled={actionLoading}
+                        >
+                          {actionLoading ? (
+                            <ActivityIndicator color="#fff" size="small" />
+                          ) : (
+                            <Text style={styles.modalActionBtnText}>Adjust</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    </>
+                  )}
                 </>
               )}
             </ScrollView>
@@ -539,7 +673,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   actionBtn: {
-    flex: 0.48,
+    flex: 0.31,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
@@ -549,6 +683,9 @@ const styles = StyleSheet.create({
   },
   rejectBtn: {
     backgroundColor: "#F44336",
+  },
+  adjustBtn: {
+    backgroundColor: "#0288D1", // blue for adjust
   },
   actionBtnText: {
     color: "#fff",

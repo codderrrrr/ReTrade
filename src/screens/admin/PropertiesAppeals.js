@@ -169,10 +169,10 @@ export default function PropertiesAppeals() {
         return "🏠";
       case "APARTMENT":
         return "🏢";
-      case "VILLA":
-        return "🏰";
-      case "CONDO":
-        return "🏙️";
+      case "COMMERCIAL":
+        return '🏛️';
+      case "LAND":
+        return '🌱';
       default:
         return "🏘️";
     }
@@ -234,7 +234,7 @@ export default function PropertiesAppeals() {
           </View>
           <View style={styles.statItem}>
             <Text style={styles.statLabel}>Valuation</Text>
-            <Text style={styles.statValue}>${item.property.total_valuation}</Text>
+            <Text style={styles.statValue}>Rs.{item.property.total_valuation}</Text>
           </View>
         </View>
       </View>

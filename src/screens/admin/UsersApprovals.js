@@ -133,7 +133,7 @@ export default function UsersApprovals() {
           <View style={styles.infoCard}>
             <Text style={styles.infoIcon}>💰</Text>
             <Text style={styles.infoLabel}>Wallet Balance</Text>
-            <Text style={styles.infoValue}>${item.wallet_balance || "0.00"}</Text>
+            <Text style={styles.infoValue}>Rs.{item.wallet_balance || "0.00"}</Text>
           </View>
           
           <View style={styles.infoCard}>

@@ -1,16 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 import BACK_END_URL from '../../APIEndpoint';
@@ -31,7 +31,7 @@ export default function AddProperties() {
   });
 
   const propertyTypes = [
-    { value: 'HOUSE', icon: '🏠', label: 'House' },
+    { value: 'HOUSE', icon: '🏠', label: 'House' }, 
     { value: 'APARTMENT', icon: '🏢', label: 'Apartment' },
     { value: 'COMMERCIAL', icon: '🏛️', label: 'Commercial' },
     { value: 'LAND', icon: '🌱', label: 'Land' },
@@ -88,7 +88,6 @@ export default function AddProperties() {
     setLoading(true);
     try {
       const token = await AsyncStorage.getItem('access_token');
-      console.log(token);
       if (!token) {
         Alert.alert('Error', 'Token not found. Please login again.');
         setLoading(false);
@@ -108,7 +107,7 @@ export default function AddProperties() {
         available_shares: parseInt(formData.available_shares),
       };
 
-      if (formData.available_shares > formData.total_shares) {
+      if (parseInt(formData.available_shares) > parseInt(formData.total_shares)) {
         Alert.alert('Error', 'Available Shares should be less than total Shares!');
         return;
       }

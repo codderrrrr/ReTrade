@@ -250,7 +250,7 @@ export default function ManageUsers() {
 
         <View style={styles.walletContainer}>
           <Text style={styles.walletLabel}>Wallet Balance</Text>
-          <Text style={styles.walletAmount}>${item.wallet_balance || "0.00"}</Text>
+          <Text style={styles.walletAmount}>Rs. {item.wallet_balance || "0.00"}</Text>
         </View>
       </View>
 

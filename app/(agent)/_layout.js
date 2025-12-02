@@ -27,6 +27,22 @@ export default function AgentLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="ListProposals"
+        options={{
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? "document-text" : "document-text-outline"} color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="UserProfileScreen"
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" color={color} size={size} />  // more meaningful than 'list'
+          ),
+        }}
+      />
     </Tabs>
   );
 }

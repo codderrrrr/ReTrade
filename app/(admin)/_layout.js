@@ -51,6 +51,14 @@ export default function AdminLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="UserProfileScreen"
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" color={color} size={size} />  // more meaningful than 'list'
+          ),
+        }}
+      />
     </Tabs>
   );
 }

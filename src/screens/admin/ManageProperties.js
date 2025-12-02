@@ -1,15 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Modal,
-    Pressable,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    View
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View
 } from 'react-native';
 import BACK_END_URL from '../../APIEndpoint';
 
@@ -123,14 +123,11 @@ const ManageProperties = () => {
 
   const getPropertyTypeIcon = (type) => {
     switch (type) {
-      case 'HOUSE':
-        return '🏠';
-      case 'APARTMENT':
-        return '🏢';
-      case 'VILLA':
-        return '🏛️';
-      default:
-        return '🏘️';
+      case 'HOUSE': return '🏠';
+      case 'APARTMENT': return '🏢';
+      case 'COMMERCIAL': return '🏛️';
+      case 'LAND': return '🌱';
+      default: return '🏘️';
     }
   };
 
@@ -177,11 +174,11 @@ const ManageProperties = () => {
       <View style={styles.financialSection}>
         <View style={styles.financialRow}>
           <Text style={styles.financialLabel}>Total Valuation</Text>
-          <Text style={styles.financialValue}>${item.total_valuation}</Text>
+          <Text style={styles.financialValue}>Rs.{item.total_valuation}</Text>
         </View>
         <View style={styles.financialRow}>
           <Text style={styles.financialLabel}>Price per Share</Text>
-          <Text style={styles.financialValue}>${item.price_per_share}</Text>
+          <Text style={styles.financialValue}>Rs.{item.price_per_share}</Text>
         </View>
         <View style={styles.financialRow}>
           <Text style={styles.financialLabel}>Available Shares</Text>
@@ -200,10 +197,10 @@ const ManageProperties = () => {
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>
-          Rent: ${item.accumulated_rent}
+          Rent: Rs.{item.accumulated_rent}
         </Text>
         <Text style={styles.footerText}>
-          Damages: ${item.total_damages}
+          Damages: Rs.{item.total_damages}
         </Text>
       </View>
     </Pressable>
