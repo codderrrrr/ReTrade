@@ -16,7 +16,7 @@ export default function HomeScreen() {
   const [portfolio, setPortfolio] = useState([]);
   const [showSellModal, setShowSellModal] = useState(false);
   const [currentSellProperty, setCurrentSellProperty] = useState(null);
-  const [sellQuantity, setSellQuantity] = useState("1");
+  const [sellQuantity, setSellQuantity] = useState("");
 
   const [showCustomAlert, setShowCustomAlert] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
@@ -37,7 +37,6 @@ export default function HomeScreen() {
     setShowCustomAlert(true);
   };
 
-  // Helper function to remove assets with 0 shares
   const filterActivePortfolio = (portfolioData) =>
     portfolioData.filter((item) => item.share_count > 0);
 
@@ -64,43 +63,54 @@ export default function HomeScreen() {
   };
 
   const confirmSell = async () => {
-    if (!sellQuantity || parseInt(sellQuantity) <= 0) {
-      showAlert("Error", "Quantity must be greater than 0");
-      return;
-    }
+  const quantityToSell = parseInt(sellQuantity);
+  if (!sellQuantity || quantityToSell <= 0) {
+    showAlert("Error", "Quantity must be greater than 0");
+    return;
+  }
 
-    try {
-      await sellProperty({
-        token,
-        property_id: currentSellProperty.asset.id,
-        quantity: parseInt(sellQuantity),
-        target_price: 0,
-      });
+  if (quantityToSell > currentSellProperty.share_count) {
+    showAlert(
+      "Error",
+      `You only have ${currentSellProperty.share_count} shares`
+    );
+    return;
+  }
 
-      showAlert(
-        "Success",
-        `Sold ${sellQuantity} shares of ${currentSellProperty.asset.title}`
-      );
-      setShowSellModal(false);
+  try {
+    await sellProperty({
+      token,
+      property_id: currentSellProperty.asset.id,
+      quantity: quantityToSell,
+      target_price: 0,
+    });
 
-      // Refresh user and portfolio after selling
-      const [updatedUser, updatedPortfolio] = await Promise.all([
-        getUserProfile(token),
-        getPortfolio(token),
-      ]);
+    showAlert(
+      "Success",
+      `Sold ${quantityToSell} shares of ${currentSellProperty.asset.title}`
+    );
+    setShowSellModal(false);
 
-      setUser(updatedUser);
-      setPortfolio(filterActivePortfolio(updatedPortfolio));
-    } catch (err) {
-      console.log(err);
-      showAlert(
-        "Error",
-        Array.isArray(err.response?.data)
-          ? err.response.data.map((e) => e.msg).join("\n")
-          : err.response?.data?.detail || err.response?.data || err.message
-      );
-    }
-  };
+    // Refresh user and portfolio after selling
+    const [updatedUser, updatedPortfolio] = await Promise.all([
+      getUserProfile(token),
+      getPortfolio(token),
+    ]);
+
+    setUser(updatedUser);
+    setPortfolio(filterActivePortfolio(updatedPortfolio));
+  } catch (err) {
+    console.log(err);
+    showAlert(
+      "Error",
+      Array.isArray(err.response?.data)
+        ? err.response.data.map((e) => e.msg).join("\n")
+        : err.response?.data?.detail || err.response?.data || err.message
+    );
+  }
+};
+
+  
 
   if (!user) {
     return (
