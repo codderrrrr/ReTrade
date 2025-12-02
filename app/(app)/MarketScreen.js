@@ -15,10 +15,9 @@ import { buyProperty, getMarketData } from "../../api/api";
 export default function MarketScreen() {
   const [market, setMarket] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [wishlist, setWishlist] = useState({});
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [currentProperty, setCurrentProperty] = useState(null);
-  const [transactionPin, setTransactionPin] = useState("user2"); 
+  const [transactionPin, setTransactionPin] = useState(""); 
 
   const [showCustomAlert, setShowCustomAlert] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
@@ -56,7 +55,7 @@ export default function MarketScreen() {
 
   const handleBuyPress = (property) => {
     setCurrentProperty(property);
-    setTransactionPin("user2"); 
+    setTransactionPin(""); 
     setShowBuyModal(true);
   };
 
@@ -85,10 +84,6 @@ export default function MarketScreen() {
           : err.response?.data?.detail || err.response?.data || err.message
       );
     }
-  };
-
-  const toggleWishlist = (id) => {
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   if (loading) {
