@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from "expo-router";
+import { Slot, useRouter, useSegments } from "expo-router";
 import {
   StyleSheet,
   Text,
@@ -41,11 +41,15 @@ function BottomTabs() {
 
 export default function AppLayout() {
   return (
-    <BottomTabs />
+    <View style={styles.container}>
+      <Slot />
+      <BottomTabs />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#121212" },
   tabBar: {
     flexDirection: "row",
     justifyContent: "space-around",
