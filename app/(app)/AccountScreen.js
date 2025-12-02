@@ -110,7 +110,6 @@ export default function AccountScreen() {
     >
       <View style={styles.emptyHeader} />
 
-      {/* ===== Profile Card (KEEP AVATAR AS BEFORE) ===== */}
       <View style={styles.profileCard}>
         <View style={styles.avatarContainer}>
           <Text style={styles.avatar}>
@@ -123,7 +122,6 @@ export default function AccountScreen() {
         <Text style={styles.accountType}>{user.role || "Investor"}</Text>
       </View>
 
-      {/* Account Info */}
       <Text style={styles.sectionTitle}>Account Information</Text>
       <View style={styles.infoCard}>
         <View style={styles.infoRow}>
@@ -136,7 +134,6 @@ export default function AccountScreen() {
         </View>
       </View>
 
-      {/* Wallet Actions */}
       <Text style={styles.sectionTitle}>Wallet Actions</Text>
 
       <TouchableOpacity
@@ -164,7 +161,6 @@ export default function AccountScreen() {
         <Text style={[styles.arrow, styles.dangerText]}>›</Text>
       </TouchableOpacity>
 
-      {/* ===== Add Funds Modal ===== */}
       <Modal visible={showAddModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
@@ -193,7 +189,6 @@ export default function AccountScreen() {
         </View>
       </Modal>
 
-      {/* ===== Withdraw Modal ===== */}
       <Modal visible={showWithdrawModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>

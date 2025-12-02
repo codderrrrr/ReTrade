@@ -91,7 +91,6 @@ export default function HomeScreen() {
       );
       setShowSellModal(false);
 
-      // Refresh user and portfolio after selling
       const [updatedUser, updatedPortfolio] = await Promise.all([
         getUserProfile(token),
         getPortfolio(token),
@@ -131,7 +130,6 @@ export default function HomeScreen() {
       contentContainerStyle={{ paddingBottom: 30 }}
     >
       <View style={styles.emptyHeader} />
-      {/* Account Card */}
       <View style={[styles.card, styles.accountCard]}>
         <Text style={styles.cardTitle}>{user.full_name}</Text>
         <Text style={styles.cardAmount}>Rs {user.wallet_balance}</Text>
@@ -189,7 +187,6 @@ export default function HomeScreen() {
         </View>
       ))}
 
-      {/* ===== Sell Modal ===== */}
       <Modal visible={showSellModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
@@ -217,7 +214,6 @@ export default function HomeScreen() {
         </View>
       </Modal>
 
-      {/* ===== Custom Alert Modal ===== */}
       <Modal visible={showCustomAlert} transparent animationType="fade">
         <View style={styles.alertOverlay}>
           <View style={styles.alertBox}>
