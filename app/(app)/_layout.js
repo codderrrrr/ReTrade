@@ -1,16 +1,14 @@
-import { Slot, useRouter, useSegments } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
 import {
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 
 const tabs = [
   { label: "Home", route: "/HomeScreen" },
   { label: "Market", route: "/MarketScreen" },
-  { label: "Wishlist", route: "/WishlistScreen" },
   { label: "Account", route: "/AccountScreen" },
 ];
 
@@ -43,15 +41,11 @@ function BottomTabs() {
 
 export default function AppLayout() {
   return (
-    <SafeAreaView style={styles.container}>
-      <Slot />
-      <BottomTabs />
-    </SafeAreaView>
+    <BottomTabs />
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#121212" },
   tabBar: {
     flexDirection: "row",
     justifyContent: "space-around",

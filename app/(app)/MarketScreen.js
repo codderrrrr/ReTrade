@@ -18,7 +18,7 @@ export default function MarketScreen() {
   const [wishlist, setWishlist] = useState({});
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [currentProperty, setCurrentProperty] = useState(null);
-  const [transactionPin, setTransactionPin] = useState("user2"); // user2 PIN
+  const [transactionPin, setTransactionPin] = useState("user2"); 
 
   const [showCustomAlert, setShowCustomAlert] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
@@ -29,7 +29,6 @@ export default function MarketScreen() {
 
   const showAlert = (title, message) => {
     setAlertTitle(title);
-    // If message is object/array, convert to string
     if (Array.isArray(message)) {
       setAlertMessage(message.map((e) => e.msg).join("\n"));
     } else if (typeof message === "object") {
@@ -57,7 +56,7 @@ export default function MarketScreen() {
 
   const handleBuyPress = (property) => {
     setCurrentProperty(property);
-    setTransactionPin("user2"); // prefill PIN
+    setTransactionPin("user2"); 
     setShowBuyModal(true);
   };
 
@@ -73,7 +72,7 @@ export default function MarketScreen() {
         transaction_pin: transactionPin,
         quantity: 1,
         target_price: 0,
-        type: "MARKET_BUY", // ✅ required field
+        type: "MARKET_BUY",
       });
       showAlert("Success", `Purchased shares of ${currentProperty.title}`);
       setShowBuyModal(false);
@@ -116,16 +115,6 @@ export default function MarketScreen() {
                 style={styles.houseIcon}
               />
               <Text style={styles.title}>{item.title}</Text>
-              <TouchableOpacity onPress={() => toggleWishlist(item.id)}>
-                <Text
-                  style={[
-                    styles.wishlist,
-                    wishlist[item.id] && { color: "#4EFFA5" },
-                  ]}
-                >
-                  {wishlist[item.id] ? "♥" : "♡"}
-                </Text>
-              </TouchableOpacity>
             </View>
 
             <Text style={styles.description}>{item.description}</Text>
@@ -180,7 +169,6 @@ export default function MarketScreen() {
           </View>
         ))}
 
-        {/* ===== Buy Modal ===== */}
         <Modal visible={showBuyModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContainer}>
@@ -210,7 +198,6 @@ export default function MarketScreen() {
         </Modal>
       </ScrollView>
 
-      {/* ===== Custom Alert Modal ===== */}
       <Modal visible={showCustomAlert} transparent animationType="fade">
         <View style={styles.alertOverlay}>
           <View style={styles.alertBox}>
@@ -329,7 +316,6 @@ const styles = StyleSheet.create({
   },
   modalButtonText: { color: "#121212", fontWeight: "700", textAlign: "center" },
   cancelButton: { backgroundColor: "#FF5C5C" },
-  // Custom Alert styles
   alertOverlay: {
     flex: 1,
     justifyContent: "center",
