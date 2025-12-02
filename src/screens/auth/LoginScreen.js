@@ -79,7 +79,7 @@ export default function LoginScreen() {
           router.replace('/(agent)/ListProperties');
         }
         else if (userType === 'investor' && role === 'INVESTOR') {
-          // Add investor route
+          router.replace('/(investor)/HomeScreen');
         }
         else {
           Alert.alert('Error', 'Invalid Credentials!');
